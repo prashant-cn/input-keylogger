@@ -60,6 +60,101 @@ stopFile();
 // Or: inputLogger.stop();
 ```
 
+## Real-Life Examples (Beginner-Friendly)
+
+> If you cloned this repository locally instead of installing from npm, replace `'@prashant_cn/input-keylogger'` with `'./src/app'` in the examples below.
+
+### 1. 10-Second Typing Speed / Key Counter
+
+Count how many keys you press in 10 seconds, then automatically stop listening:
+
+```javascript
+const inputLogger = require('@prashant_cn/input-keylogger');
+
+let keyCount = 0;
+
+const stopCounter = inputLogger.logEverything(
+  ({ key }) => {
+    keyCount += 1;
+    console.log(`Pressed: ${key} (Total: ${keyCount})`);
+  },
+  { consent: true }
+);
+
+console.log('Start typing! Counting for 10 seconds...');
+
+setTimeout(() => {
+  stopCounter();
+  console.log(`Time is up! You pressed ${keyCount} keys.`);
+}, 10000);
+```
+
+### 2. Trigger an Action with a Shortcut Key (`F9` / `Escape`)
+
+Watch for a specific key like `F9` to trigger a custom action, and press `Escape` to exit cleanly:
+
+```javascript
+const inputLogger = require('@prashant_cn/input-keylogger');
+
+const stopShortcut = inputLogger.logEverything(
+  ({ key, keyCode }) => {
+    if (key === 'F9' || keyCode === 120) {
+      console.log('Shortcut F9 triggered! Timestamp:', new Date().toLocaleTimeString());
+    } else if (key === 'Escape' || keyCode === 27) {
+      console.log('Escape pressed. Stopping listener...');
+      stopShortcut();
+    }
+  },
+  { consent: true }
+);
+```
+
+### 3. Timestamped Typing Notes (Stops When You Type `quit`)
+
+Capture full lines whenever `Enter` is pressed, and stop when you type `quit`:
+
+```javascript
+const inputLogger = require('@prashant_cn/input-keylogger');
+
+const stopNotes = inputLogger.logStatements(
+  (statement) => {
+    if (statement.toLowerCase() === 'quit') {
+      console.log('Exiting notes logger.');
+      stopNotes();
+      return;
+    }
+
+    const time = new Date().toLocaleTimeString();
+    console.log(`[${time}] ${statement}`);
+  },
+  { consent: true }
+);
+
+console.log('Type a line and press Enter. Type "quit" + Enter to stop.');
+```
+
+### 4. Save Typed Lines to a Local File Safely
+
+Log your own typing session to `notes.log` and flush pending writes cleanly when pressing `Ctrl + C`:
+
+```javascript
+const inputLogger = require('@prashant_cn/input-keylogger');
+
+const stopFile = inputLogger.logToFile('notes.log', {
+  consent: true,
+  onError: (err) => console.error('Could not write to file:', err)
+});
+
+console.log('Saving lines to notes.log. Press Ctrl+C to stop.');
+
+process.on('SIGINT', async () => {
+  await stopFile.flush();
+  stopFile();
+  console.log('Saved and stopped cleanly.');
+  process.exit(0);
+});
+```
+
 ## API Reference
 
 ### `logEverything(callback, [options])`
